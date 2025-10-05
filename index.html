@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScanAm - Drug Verification App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" class="max-w-md mx-auto min-h-screen"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.js"></script>
+
+    <script type="text/babel">
+        const { useState, useRef } = React;
+        const { Camera, Search, MapPin, AlertTriangle, CheckCircle, XCircle, Globe, Info, FileText, Users, X } = lucide;
+
+        function MediVerifyApp() {
+            const [activeTab, setActiveTab] = useState('scan');
+            const [language, setLanguage] = useState('en');
+            const [scanResult, setScanResult] = useState(null);
+            const [showMenu, setShowMenu] = useState(false);
+            const [scanning, setScanning] = useState(false);
+            const [showCamera, setShowCamera] = useState(false);
+            const [scanProgress, setScanProgress] = useState(0);
+            const [voiceAssistant, setVoiceAssistant] = useState(false);
+            const [assistantMessage, setAssistantMessage] = useState('');
+            const [isSpeaking, setIsSpeaking] = useState(false);
+            const [useAzureVoice, setUseAzureVoice] = useState(false);
+            const fileInputRef = useRef(null);
+
+            const translations = {
+                en: {
+                    appName: 'MediVerify',
+                    tagline: 'Verify Your Medicine',
+                    scan: 'Scan',
+                    pharmacies: 'Pharmacies',
+                    report: 'Report',
+                    profile: 'Profile',
+                    scanQR: 'Scan QR',
+                    scanBarcode: 'Scan Barcode',
+                    uploadImage: 'Upload Image',
+                    tryDemo: 'Try Demo',
+                    authentic: 'AUTHENTIC',
+                    fake: 'FAKE',
+                    authenticMsg: 'Verified authentic by NAFDAC',
+                    fakeMsg: 'WARNING: May be counterfeit',
+                    manufacturer: 'Manufacturer',
+                    batchNumber: 'Batch',
+                    expiryDate: 'Expiry',
+                    nafdacReg: 'NAFDAC',
+                    findPharmacy: 'Find Pharmacies',
+                    nearYou: 'Near You',
+                    stats: 'Statistics',
+                    scanned: 'Scanned',
+                    detected: 'Detected',
+                    reports: 'Reports',
+                    scanning: 'Scanning',
+                    myProfile: 'My Profile',
+                    scanHistory: 'Scan History',
+                    selectLanguage: 'Select Language',
+                    voiceAssistant: 'Voice Assistant',
+                    assistantGreeting: 'Ah! Welcome o! I be your MediVerify assistant. How you dey?',
+                    helpMe: 'Help Me',
+                    scanInstruction: 'Oya, make we verify this drug. Just tap that green button!',
+                    resultInstruction: 'Chai! Good news o! This medicine don pass all the test.',
+                    fakeInstruction: 'Ehen! My brother, my sister... this drug no good o!'
+                },
+                ha: {
+                    appName: 'MediVerify',
+                    tagline: 'Tabbatar da Magani',
+                    scan: 'Duba',
+                    pharmacies: 'Kantuna',
+                    report: 'Rahoto',
+                    profile: 'Bayani',
+                    scanQR: 'Duba QR',
+                    scanBarcode: 'Duba Barcode',
+                    uploadImage: 'Sanya Hoto',
+                    tryDemo: 'Gwada',
+                    authentic: 'GASKIYA',
+                    fake: 'KARYA',
+                    authenticMsg: 'Magani gaskiya ne',
+                    fakeMsg: 'Magani na karya',
+                    manufacturer: 'Mai Kera',
+                    batchNumber: 'Batch',
+                    expiryDate: 'Karewa',
+                    nafdacReg: 'NAFDAC',
+                    findPharmacy: 'Nemo Kantuna',
+                    nearYou: 'Kusa',
+                    stats: 'Kididdiga',
+                    scanned: 'An Duba',
+                    detected: 'Karya',
+                    reports: 'Rahoto',
+                    scanning: 'Ana Dubawa',
+                    myProfile: 'Bayanina',
+                    scanHistory: 'Tarihi',
+                    selectLanguage: 'Harshe',
+                    voiceAssistant: 'Mataimakin Murya',
+                    assistantGreeting: 'Sannu! Na ni mataimaki MediVerify.',
+                    helpMe: 'Taimaka ni',
+                    scanInstruction: 'Ka danna koren maballin Scan QR.',
+                    resultInstruction: 'Magani ya wuce jarrabawa.',
+                    fakeInstruction: 'Hankali dai! Wannan magani na iya zama na karya.'
+                },
+                yo: {
+                    appName: 'MediVerify',
+                    tagline: 'Ṣayẹwo Oogun Rẹ',
+                    scan: 'Ṣayẹwo',
+                    pharmacies: 'Ile Oogun',
+                    report: 'Ròyìn',
+                    profile: 'Profaili',
+                    scanQR: 'Ṣayẹwo QR',
+                    scanBarcode: 'Ṣayẹwo Barcode',
+                    uploadImage: 'Gbejade',
+                    tryDemo: 'Gbiyanju',
+                    authentic: 'OTITỌ',
+                    fake: 'EKE',
+                    authenticMsg: 'Oogun yii jẹ otitọ',
+                    fakeMsg: 'Oogun eke',
+                    manufacturer: 'Oluṣe',
+                    batchNumber: 'Batch',
+                    expiryDate: 'Ipari',
+                    nafdacReg: 'NAFDAC',
+                    findPharmacy: 'Wa Ile Oogun',
+                    nearYou: 'Nitosi',
+                    stats: 'Iṣiro',
+                    scanned: 'Ti a Ṣayẹwo',
+                    detected: 'Eke',
+                    reports: 'Iroyin',
+                    scanning: 'N ṣayẹwo',
+                    myProfile: 'Profaili Mi',
+                    scanHistory: 'Itan',
+                    selectLanguage: 'Yan Ede',
+                    voiceAssistant: 'Oluranlowo Ohun',
+                    assistantGreeting: 'Ẹ ku ọjọ! Emi ni oluranlọwọ MediVerify.',
+                    helpMe: 'Ran mi lọwọ',
+                    scanInstruction: 'E tẹ bọtini Scan QR alawọ ewe.',
+                    resultInstruction: 'Oogun yii ti kọja idanwo.',
+                    fakeInstruction: 'Kilọde! Oogun yii le jẹ eke.'
+                },
+                ig: {
+                    appName: 'MediVerify',
+                    tagline: 'Nyochaa Ọgwụ Gị',
+                    scan: 'Nyochaa',
+                    pharmacies: 'Ụlọ Ọgwụ',
+                    report: 'Kpesa',
+                    profile: 'Profaịlụ',
+                    scanQR: 'Nyochaa QR',
+                    scanBarcode: 'Nyochaa Barcode',
+                    uploadImage: 'Tinye Foto',
+                    tryDemo: 'Nwalee',
+                    authentic: 'EZI',
+                    fake: 'ADỊGBOROJA',
+                    authenticMsg: 'Ọgwụ a bụ ezi ọgwụ',
+                    fakeMsg: 'Ọgwụ adịgboroja',
+                    manufacturer: 'Onye Mepụtara',
+                    batchNumber: 'Batch',
+                    expiryDate: 'Ngwụcha',
+                    nafdacReg: 'NAFDAC',
+                    findPharmacy: 'Chọta Ụlọ Ọgwụ',
+                    nearYou: 'Nso Gị',
+                    stats: 'Ọnụọgụ',
+                    scanned: 'Enyochara',
+                    detected: 'Adịgboroja',
+                    reports: 'Mkpesa',
+                    scanning: 'Na-enyocha',
+                    myProfile: 'Profaịlụ M',
+                    scanHistory: 'Akụkọ',
+                    selectLanguage: 'Họrọ Asụsụ',
+                    voiceAssistant: 'Enyemaka Olu',
+                    assistantGreeting: 'Nnọọ! Abụ m enyemaka MediVerify.',
+                    helpMe: 'Nyere m aka',
+                    scanInstruction: 'Pịa bọtịnụ Scan QR ndụ ndụ.',
+                    resultInstruction: 'Ọgwụ a gafere ule.',
+                    fakeInstruction: 'Chineke! Ọgwụ a nwere ike ịbụ adịgboroja.'
+                }
+            };
+
+            const t = translations[language];
+
+            const sampleDrugs = [
+                { name: 'Paracetamol 500mg', manufacturer: 'Emzor Pharmaceutical', batch: 'BT2024-089', expiry: '12/2026', status: 'authentic', nafdac: 'A4-0123' },
+                { name: 'Ibuprofen 400mg', manufacturer: 'Unknown', batch: 'XX0000', expiry: '01/2024', status: 'fake', nafdac: 'Invalid' }
+            ];
+
+            const pharmacies = [
+                { name: 'HealthPlus Pharmacy', distance: '0.5km', rating: 4.8 },
+                { name: 'MedPlus Pharmacy', distance: '1.2km', rating: 4.6 }
+            ];
+
+            const handleScan = () => {
+                setScanResult(null);
+                setScanning(false);
+                setShowCamera(true);
+                setScanProgress(0);
+                
+                const progressInterval = setInterval(() => {
+                    setScanProgress(prev => prev >= 100 ? (clearInterval(progressInterval), 100) : prev + 10);
+                }, 200);
+                
+                setTimeout(() => { setShowCamera(false); setScanning(true); }, 2500);
+                setTimeout(() => {
+                    const randomDrug = sampleDrugs[Math.floor(Math.random() * sampleDrugs.length)];
+                    setScanResult(randomDrug);
+                    setScanning(false);
+                    setScanProgress(0);
+                    if (voiceAssistant) {
+                        speak(randomDrug.status === 'authentic' ? t.resultInstruction : t.fakeInstruction);
+                    }
+                }, 4000);
+            };
+
+            const speak = (text) => {
+                setAssistantMessage(text);
+                setIsSpeaking(true);
+                
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    const voices = window.speechSynthesis.getVoices();
+                    
+                    let selectedVoice = voices.find(voice => voice.name.toLowerCase().includes('female'));
+                    if (selectedVoice) utterance.voice = selectedVoice;
+                    
+                    utterance.rate = useAzureVoice ? 0.95 : 1.0;
+                    utterance.pitch = useAzureVoice ? 1.25 : 1.15;
+                    utterance.lang = 'en-GB';
+                    utterance.volume = 1;
+                    
+                    window.speechSynthesis.cancel();
+                    utterance.onend = () => setIsSpeaking(false);
+                    utterance.onerror = () => setIsSpeaking(false);
+                    
+                    setTimeout(() => window.speechSynthesis.speak(utterance), 100);
+                } else {
+                    setIsSpeaking(false);
+                }
+                
+                setTimeout(() => setAssistantMessage(''), 6000);
+            };
+
+            const toggleVoiceAssistant = () => {
+                setVoiceAssistant(!voiceAssistant);
+                if (!voiceAssistant) speak(t.assistantGreeting);
+            };
+
+            const handleVoiceHelp = () => speak(t.scanInstruction);
+
+            return React.createElement('div', { className: 'max-w-md mx-auto bg-gray-50 min-h-screen' },
+                React.createElement('div', { className: 'bg-gradient-to-r from-green-600 to-blue-600 text-white p-6 shadow-lg' },
+                    React.createElement('div', { className: 'flex justify-between items-center' },
+                        React.createElement('div', null,
+                            React.createElement('h1', { className: 'text-3xl font-bold' }, t.appName),
+                            React.createElement('p', { className: 'text-sm opacity-90 mt-1' }, 'Powered by NAFDAC')
+                        ),
+                        React.createElement('div', { className: 'flex gap-2' },
+                            React.createElement('button', {
+                                onClick: toggleVoiceAssistant,
+                                className: `p-2 rounded-lg ${voiceAssistant ? 'bg-yellow-400 text-gray-900' : 'bg-white bg-opacity-20'}`
+                            }, React.createElement(Users, { size: 24 })),
+                            React.createElement('button', {
+                                onClick: () => setShowMenu(!showMenu),
+                                className: 'p-2 bg-white bg-opacity-20 rounded-lg'
+                            }, React.createElement(Globe, { size: 24 }))
+                        )
+                    ),
+                    voiceAssistant && assistantMessage && React.createElement('div', { className: 'mt-4 bg-white bg-opacity-20 rounded-xl p-4' },
+                        React.createElement('div', { className: 'flex items-start gap-3' },
+                            React.createElement('div', { className: isSpeaking ? 'animate-pulse' : '' },
+                                React.createElement(Users, { size: 24 })
+                            ),
+                            React.createElement('p', { className: 'text-sm font-medium' }, assistantMessage)
+                        )
+                    ),
+                    showMenu && React.createElement('div', { className: 'absolute right-6 top-20 bg-white rounded-xl shadow-xl p-4 z-50' },
+                        React.createElement('div', { className: 'flex justify-between items-center mb-3' },
+                            React.createElement('p', { className: 'text-gray-700 font-semibold' }, t.selectLanguage),
+                            React.createElement('button', {
+                                onClick: () => setShowMenu(false),
+                                className: 'text-gray-500'
+                            }, React.createElement(X, { size: 20 }))
+                        ),
+                        ['en', 'yo', 'ha', 'ig'].map((lang, idx) => 
+                            React.createElement('button', {
+                                key: lang,
+                                onClick: () => { setLanguage(lang); setShowMenu(false); },
+                                className: `block w-full text-left px-4 py-2 rounded-lg hover:bg-gray-100 text-gray-800 ${idx > 0 ? 'mt-1' : ''}`
+                            }, lang === 'en' ? 'English' : lang === 'yo' ? 'Yoruba' : lang === 'ha' ? 'Hausa' : 'Igbo')
+                        )
+                    )
+                ),
+                React.createElement('div', { className: 'pb-20 p-6' },
+                    React.createElement('div', { className: 'text-center mb-8' },
+                        React.createElement('h2', { className: 'text-2xl font-bold text-gray-800 mb-2' }, t.tagline)
+                    ),
+                    voiceAssistant && React.createElement('div', { className: 'mb-6 bg-yellow-50 border-2 border-yellow-400 rounded-xl p-4' },
+                        React.createElement('div', { className: 'flex items-center gap-3 mb-3' },
+                            React.createElement(Users, { size: 32, className: 'text-yellow-600' }),
+                            React.createElement('div', null,
+                                React.createElement('h3', { className: 'font-bold text-yellow-900' }, t.voiceAssistant),
+                                React.createElement('p', { className: 'text-sm text-yellow-800' }, 
+                                    isSpeaking ? '🔊 Speaking...' : 'Nigerian Female Voice'
+                                )
+                            )
+                        ),
+                        React.createElement('button', {
+                            onClick: () => setUseAzureVoice(!useAzureVoice),
+                            className: `mb-3 px-3 py-1 rounded-full text-xs font-semibold ${useAzureVoice ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-700'}`
+                        }, useAzureVoice ? '✓ Premium' : 'Standard'),
+                        React.createElement('button', {
+                            onClick: handleVoiceHelp,
+                            disabled: isSpeaking,
+                            className: `w-full py-3 rounded-lg font-semibold flex items-center justify-center gap-2 ${isSpeaking ? 'bg-gray-300 text-gray-600' : 'bg-yellow-400 text-gray-900'}`
+                        }, React.createElement(Info, { size: 20 }), isSpeaking ? 'Speaking... 🔊' : t.helpMe + ' 🔊')
+                    ),
+                    !showCamera && !scanning && !scanResult && React.createElement('div', { className: 'grid grid-cols-2 gap-4' },
+                        React.createElement('button', {
+                            onClick: handleScan,
+                            className: 'flex flex-col items-center justify-center p-6 bg-gradient-to-br from-green-500 to-green-600 text-white rounded-2xl shadow-lg'
+                        }, React.createElement(Camera, { size: 48, className: 'mb-3' }), React.createElement('span', { className: 'font-semibold text-center' }, t.scanQR)),
+                        React.createElement('button', {
+                            onClick: handleScan,
+                            className: 'flex flex-col items-center justify-center p-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl shadow-lg'
+                        }, React.createElement(Search, { size: 48, className: 'mb-3' }), React.createElement('span', { className: 'font-semibold text-center' }, t.scanBarcode)),
+                        React.createElement('button', {
+                            onClick: handleScan,
+                            className: 'flex flex-col items-center justify-center p-6 bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-2xl shadow-lg'
+                        }, React.createElement(FileText, { size: 48, className: 'mb-3' }), React.createElement('span', { className: 'font-semibold text-center' }, t.uploadImage)),
+                        React.createElement('button', {
+                            onClick: handleScan,
+                            className: 'flex flex-col items-center justify-center p-6 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-2xl shadow-lg'
+                        }, React.createElement(Info, { size: 48, className: 'mb-3' }), React.createElement('span', { className: 'font-semibold text-center' }, t.tryDemo))
+                    ),
+                    showCamera && React.createElement('div', { className: 'relative bg-gray-900 rounded-2xl overflow-hidden', style: { height: '500px' } },
+                        React.createElement('div', { className: 'absolute top-4 left-0 right-0 flex justify-center' },
+                            React.createElement('div', { className: 'bg-black bg-opacity-70 px-6 py-3 rounded-full' },
+                                React.createElement('p', { className: 'text-white font-semibold' }, 'Scanning...')
+                            )
+                        ),
+                        React.createElement('div', { className: 'absolute bottom-4 left-0 right-0 px-4' },
+                            React.createElement('div', { className: 'bg-black bg-opacity-70 rounded-xl p-4' },
+                                React.createElement('div', { className: 'flex justify-between items-center mb-2' },
+                                    React.createElement('span', { className: 'text-white text-sm font-semibold' }, 'Analyzing'),
+                                    React.createElement('span', { className: 'text-green-400 text-sm font-bold' }, scanProgress + '%')
+                                ),
+                                React.createElement('div', { className: 'w-full bg-gray-700 rounded-full h-2' },
+                                    React.createElement('div', {
+                                        className: 'bg-green-500 h-2 rounded-full transition-all',
+                                        style: { width: scanProgress + '%' }
+                                    })
+                                )
+                            )
+                        )
+                    ),
+                    scanning && React.createElement('div', { className: 'flex flex-col items-center py-12' },
+                        React.createElement('div', { className: 'animate-spin rounded-full h-16 w-16 border-b-4 border-green-600 mb-4' }),
+                        React.createElement('p', { className: 'text-lg font-semibold text-gray-700' }, t.scanning + '...')
+                    ),
+                    scanResult && !scanning && !showCamera && React.createElement('div', {
+                        className: `p-6 rounded-2xl shadow-xl ${scanResult.status === 'authentic' ? 'bg-green-50 border-2 border-green-500' : 'bg-red-50 border-2 border-red-500'}`
+                    },
+                        React.createElement('div', { className: 'flex items-center gap-3 mb-4' },
+                            scanResult.status === 'authentic' 
+                                ? React.createElement(CheckCircle, { size: 40, className: 'text-green-600' })
+                                : React.createElement(XCircle, { size: 40, className: 'text-red-600' }),
+                            React.createElement('div', null,
+                                React.createElement('h3', {
+                                    className: `text-2xl font-bold ${scanResult.status === 'authentic' ? 'text-green-700' : 'text-red-700'}`
+                                }, scanResult.status === 'authentic' ? t.authentic : t.fake),
+                                React.createElement('p', { className: 'text-sm text-gray-700 mt-1' },
+                                    scanResult.status === 'authentic' ? t.authenticMsg : t.fakeMsg
+                                )
+                            )
+                        ),
+                        React.createElement('div', { className: 'bg-white rounded-xl p-4 space-y-3' },
+                            React.createElement('h4', { className: 'font-bold text-lg' }, scanResult.name),
+                            React.createElement('div', { className: 'grid grid-cols-2 gap-3 text-sm' },
+                                React.createElement('div', null,
+                                    React.createElement('p', { className: 'text-gray-500' }, t.manufacturer),
+                                    React.createElement('p', { className: 'font-semibold' }, scanResult.manufacturer)
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('p', { className: 'text-gray-500' }, t.batchNumber),
+                                    React.createElement('p', { className: 'font-semibold' }, scanResult.batch)
+                                )
+                            )
+                        ),
+                        React.createElement('button', {
+                            onClick: () => setScanResult(null),
+                            className: 'w-full mt-4 bg-gray-600 text-white py-3 rounded-xl font-semibold'
+                        }, 'Scan Another')
+                    )
+                )
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('app'));
+        root.render(React.createElement(MediVerifyApp));
+    </script>
+</body>
+</html>
